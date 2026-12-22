@@ -117,12 +117,12 @@
   <label for="apiKey">Gemini API 키 (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">여기서 발급</a>)</label>
   <input id="apiKey" type="password" autocomplete="off" placeholder="API 키 붙여넣기">
   <label class="inline"><input id="saveKey" type="checkbox"> 이 컴퓨터의 브라우저에 키 저장 (공용 PC에서는 체크하지 마세요)</label>
-  <label for="model">분석 모델 (무료 Flash 계열만 표시)</label>
+  <label for="model">분석 모델 (무료 모델만 표시)</label>
   <div class="row">
     <select id="model"><option value="">키를 입력하면 목록을 불러옵니다</option></select>
     <button id="loadModels" type="button" style="flex:0 0 auto">모델 불러오기</button>
   </div>
-  <div class="muted">결제(billing)를 연결하지 않은 키를 쓰면 요금이 청구되지 않고, 한도를 넘으면 오류만 납니다. 결제를 연결한 키는 Flash 모델도 과금될 수 있습니다.</div>
+  <div class="muted">결제(billing)를 연결하지 않은 키를 쓰면 요금이 청구되지 않고, 한도를 넘으면 오류만 납니다. 결제를 연결한 키는 같은 모델도 과금됩니다. <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">내 사용 한도 확인</a></div>
 </section>
 
 <section class="noprint">
@@ -137,11 +137,11 @@
       <strong id="fileName">영상을 끌어다 놓거나 눌러서 선택하세요</strong>
       <input id="file" type="file" accept="video/*" aria-label="수업 영상 파일">
     </div>
-    <div class="muted">mp4, mov, webm, avi 등 2GB 이하. 영상은 분석을 위해 Google 서버로 전송되며, 분석이 끝나면 삭제를 요청합니다. 무료 사용분은 Google의 서비스 개선에 활용될 수 있으니 약관을 확인하세요.</div>
+    <div class="muted">mp4, mov, webm, avi 등 2GB 이하. 영상은 분석을 위해 Google 서버로 전송되며, 분석이 끝나면 삭제를 요청합니다. 무료로 쓰는 경우 보낸 내용은 Google의 서비스 개선에 활용됩니다(<a href="https://aistudio.google.com/docs/terms" target="_blank" rel="noopener">약관</a>).</div>
   </div>
   <div id="ytBox" class="hidden">
     <input id="youtube" type="url" placeholder="https://www.youtube.com/watch?v=...">
-    <div class="muted">"공개" 영상만 됩니다. 비공개·일부 공개 영상은 파일로 올려 주세요.</div>
+    <div class="muted">"공개" 영상만 됩니다. 비공개·일부 공개 영상은 파일로 올려 주세요. 무료 등급은 하루에 유튜브 영상 8시간까지 분석할 수 있습니다.</div>
   </div>
 </section>
 
@@ -248,20 +248,17 @@ async function call(path, options = {}) {
 }
 
 /* ---------- 모델 목록 ---------- */
-// 무료 등급이 있는 것으로 알려진 Flash / Flash-Lite 정식 모델만 쓴다. 요금 정책이 바뀌면 이 규칙을 고친다.
-const FREE_MODEL = /^gemini-\d+(\.\d+)?-flash(-lite)?$/;
-
-function rankModel(name) {
-  return parseFloat(name.split("-")[1]) * 10 - (name.endsWith("lite") ? 1000 : 0);
-}
+// Google 요금 문서(https://aistudio.google.com/docs/pricing, 2026-12-22 확인)에서
+// 무료 등급이 있고 영상 입력을 받는 모델. 앞에 있을수록 기본 선택 우선순위가 높다. 요금 정책이 바뀌면 고친다.
+const FREE_MODELS = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"];
 
 async function loadModels() {
   const data = await (await call("/v1beta/models?pageSize=1000")).json();
   const names = (data.models || [])
     .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
     .map((m) => m.name.replace(/^models\//, ""))
-    .filter((n) => FREE_MODEL.test(n))
-    .sort((a, b) => rankModel(b) - rankModel(a));
+    .filter((n) => FREE_MODELS.includes(n))
+    .sort((a, b) => FREE_MODELS.indexOf(a) - FREE_MODELS.indexOf(b));
   if (!names.length) throw new Error("이 키로 쓸 수 있는 무료 분석 모델이 없습니다.");
   $("model").replaceChildren(...names.map((n) => el("option", { value: n, textContent: n })));
 }
