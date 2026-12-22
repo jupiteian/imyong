@@ -5,51 +5,100 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>수업실연 분석기</title>
 <style>
+  :root { --ink:#1f2233; --muted:#6b7089; --line:#e8e8f2; --brand:#5b5bd6; --brand-dark:#4343b8; --soft:#f1f0fd; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; background: #f5f6f8; color: #1d2430; line-height: 1.55; }
-  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 80px; }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  h2 { font-size: 18px; margin: 0 0 12px; }
-  .muted { color: #667085; font-size: 13px; }
-  section { background: #fff; border: 1px solid #e3e6ec; border-radius: 12px; padding: 20px; margin-top: 16px; }
-  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
-  input, select, textarea { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid #cdd2da; border-radius: 8px; background: #fff; }
-  textarea { min-height: 70px; resize: vertical; }
-  input[type=checkbox], input[type=radio] { width: auto; }
-  .inline { display: flex; gap: 6px; align-items: center; font-weight: 400; }
+  body { margin: 0; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; background: #f6f6fb; color: var(--ink); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { background: linear-gradient(135deg, #4f46e5, #8b5cf6 60%, #ec6aa6); color: #fff; border-radius: 24px; padding: 40px 32px; box-shadow: 0 16px 40px rgba(91,91,214,.25); }
+  h1 { font-size: 32px; margin: 8px 0 4px; letter-spacing: -.02em; }
+  header p { margin: 0; opacity: .92; }
+  .eyebrow { display: inline-block; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.2); border-radius: 99px; padding: 3px 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+  .chips span { font-size: 12px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); border-radius: 99px; padding: 2px 10px; }
+  h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 18px; margin: 0 0 16px; letter-spacing: -.01em; }
+  h2 .muted { margin: 0; font-weight: 400; }
+  h2 .num { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 9px; background: var(--soft); color: var(--brand); display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+  h3 { font-size: 15px; margin: 20px 0 8px; }
+  a { color: var(--brand); }
+  .muted { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 24px; margin-top: 18px; box-shadow: 0 4px 18px rgba(40,40,90,.05); }
+  label { display: block; font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
+  input, select, textarea { width: 100%; font: inherit; color: inherit; padding: 11px 14px; border: 1px solid #dcdcea; border-radius: 12px; background: #fcfcfe; transition: border-color .15s, box-shadow .15s; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(91,91,214,.14); background: #fff; }
+  textarea { min-height: 76px; resize: vertical; }
+  input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--brand); }
+  .inline { display: flex; gap: 8px; align-items: center; font-weight: 500; color: var(--muted); }
   .row { display: flex; gap: 12px; flex-wrap: wrap; }
   .row > * { flex: 1 1 200px; }
-  button { font: inherit; cursor: pointer; border: 1px solid #cdd2da; background: #fff; border-radius: 8px; padding: 8px 14px; }
-  button.primary { background: #2456d6; border-color: #2456d6; color: #fff; font-weight: 700; padding: 12px 22px; }
+  button { font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; border: 1px solid #dcdcea; background: #fff; border-radius: 12px; padding: 10px 18px; transition: transform .12s, box-shadow .12s, background .12s; }
+  button:hover:not(:disabled) { background: var(--soft); transform: translateY(-1px); }
+  button:focus-visible, .seg input:focus-visible + span, .drop:focus-within { outline: 3px solid rgba(91,91,214,.45); outline-offset: 2px; }
+  button.primary { flex: 1 1 220px; background: linear-gradient(135deg, #4f46e5, #8b5cf6); border: 0; color: #fff; font-size: 17px; font-weight: 800; padding: 15px 24px; box-shadow: 0 10px 24px rgba(91,91,214,.35); }
+  button.primary:hover:not(:disabled) { background: linear-gradient(135deg, #4338ca, #7c3aed); }
   button:disabled { opacity: .5; cursor: default; }
-  #status { margin-top: 12px; font-size: 14px; }
-  #status.error { color: #b42318; white-space: pre-wrap; }
-  progress { width: 100%; }
-  video { width: 100%; max-height: 420px; background: #000; border-radius: 8px; }
-  #playerBox { position: sticky; top: 0; z-index: 2; background: #f5f6f8; padding-top: 8px; }
+  .seg { display: inline-flex; gap: 4px; background: #f0f0f7; padding: 4px; border-radius: 14px; margin-bottom: 12px; }
+  .seg label { margin: 0; position: relative; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg span { display: block; padding: 8px 18px; border-radius: 11px; cursor: pointer; color: var(--muted); }
+  .seg input:checked + span { background: #fff; color: var(--brand); box-shadow: 0 2px 8px rgba(40,40,90,.1); }
+  .drop { position: relative; border: 2px dashed #c9c8ef; border-radius: 16px; background: #fafaff; text-align: center; padding: 30px 16px; transition: background .15s; }
+  .drop:hover, .drop.over { background: var(--soft); border-color: var(--brand); }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .drop .icon { font-size: 30px; }
+  .drop strong { display: block; margin-top: 4px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+  #status { margin-top: 12px; font-size: 14px; text-align: center; }
+  #status.error { color: #b42318; white-space: pre-wrap; text-align: left; background: #fef3f2; border: 1px solid #fecdca; border-radius: 12px; padding: 12px 16px; }
+  progress { width: 100%; height: 8px; accent-color: var(--brand); }
+  video { width: 100%; max-height: 420px; background: #000; border-radius: 16px; }
+  #playerBox { position: sticky; top: 0; z-index: 2; background: #f6f6fb; padding-top: 10px; }
   #playerBox video { max-height: 260px; }
+  .score { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .ring { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; }
+  .ring div { width: 86px; height: 86px; border-radius: 50%; background: #fff; display: grid; place-content: center; text-align: center; font-size: 12px; color: var(--muted); }
+  .ring b { display: block; font-size: 24px; color: var(--ink); line-height: 1.2; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+  .stats span.stat { flex: 1 1 90px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; text-align: center; font-weight: 800; }
+  .stat .badge { display: table; margin: 0 auto 4px; }
+  .callout { border-radius: 16px; padding: 4px 18px; margin-top: 12px; }
+  .callout h3 { margin: 12px 0 0; }
+  .callout ul { padding-left: 20px; margin: 8px 0 14px; }
+  .good { background: #effcf5; } .fix { background: #fff7ed; }
+  .table-wrap { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { border: 1px solid #d5d9e0; padding: 8px; vertical-align: top; }
-  th { background: #eef1f6; }
-  td.cat { font-weight: 700; text-align: center; width: 62px; }
-  td.chk { text-align: center; width: 44px; }
-  td.sum { width: 24%; font-size: 13px; }
-  .badge { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 8px; margin-right: 6px; white-space: nowrap; }
+  th, td { border: 1px solid var(--line); padding: 12px; vertical-align: top; }
+  th { background: var(--soft); color: var(--brand-dark); font-size: 13px; }
+  tr > :first-child { border-left: 0; } thead th { border-top: 0; } th:last-child { border-right: 0; }
+  td.cat { font-weight: 800; text-align: center; width: 64px; background: #fbfbfe; color: var(--brand-dark); }
+  td.chk { text-align: center; width: 46px; }
+  td.sum { width: 22%; font-size: 13px; color: var(--muted); }
+  .q { font-weight: 700; margin-bottom: 4px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 2px 10px; margin-right: 6px; white-space: nowrap; }
   .s-충족 { background: #dcfae6; color: #067647; }
   .s-부분충족 { background: #fef0c7; color: #93370d; }
   .s-미흡 { background: #fee4e2; color: #b42318; }
-  .s-판단불가, .s-누락 { background: #eceef2; color: #475467; }
-  .ev { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
-  .ts { font-size: 12px; padding: 0 6px; margin-right: 6px; border-radius: 6px; color: #2456d6; text-decoration: none; border: 1px solid #b9c8f0; background: #f2f5fd; font-variant-numeric: tabular-nums; }
-  .tip { font-size: 13px; color: #1849a9; margin-top: 4px; }
-  .bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: #eceef2; font-size: 12px; color: #fff; }
+  .s-판단불가, .s-누락 { background: #eeeef4; color: #52566b; }
+  .ev { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+  .ev li { margin-top: 3px; }
+  .ts { font-size: 12px; font-weight: 700; padding: 1px 8px; margin-right: 6px; border-radius: 8px; color: var(--brand); text-decoration: none; border: 0; background: var(--soft); font-variant-numeric: tabular-nums; }
+  .tip { font-size: 13px; color: var(--brand-dark); background: #f7f7ff; border-left: 3px solid #a5a4ea; border-radius: 0 8px 8px 0; padding: 6px 10px; margin-top: 8px; }
+  .bar { display: flex; height: 30px; border-radius: 10px; overflow: hidden; background: #eeeef4; font-size: 12px; font-weight: 700; color: #fff; }
   .bar div { display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
-  .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .hidden { display: none !important; }
+  @media (max-width: 640px) {
+    main { padding: 12px 10px 60px; }
+    header { padding: 28px 20px; } h1 { font-size: 26px; }
+    section { padding: 18px 14px; }
+    th, td { padding: 6px; }
+    td.cat { width: 34px; } td.chk { width: 30px; }
+    th:last-child, td.sum { width: 24%; font-size: 12px; }
+  }
   @media print {
     body { background: #fff; }
     header, .noprint, #playerBox { display: none !important; }
-    section { border: 0; padding: 0; }
+    section { border: 0; padding: 0; box-shadow: none; }
+    .table-wrap { overflow: visible; border: 0; }
+    th, td { border: 1px solid #ccc !important; }
     tr { break-inside: avoid; }
   }
 </style>
@@ -57,28 +106,37 @@
 <body>
 <main>
 <header>
+  <span class="eyebrow">임용 2차 준비</span>
   <h1>수업실연 분석기</h1>
-  <div class="muted">수업 영상 파일이나 유튜브 링크를 올리면 수업실연 체크리스트에 따라 분석합니다.</div>
+  <p>수업 영상을 올리면 수업실연 체크리스트에 따라 AI가 꼼꼼히 살펴봅니다.</p>
+  <div class="chips"><span>태도</span><span>발화</span><span>시간</span><span>평가</span><span>도입</span><span>전개</span><span>정리</span></div>
 </header>
 
 <section class="noprint">
-  <h2>1. 준비</h2>
+  <h2><span class="num">1</span>준비</h2>
   <label for="apiKey">Gemini API 키 (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">여기서 발급</a>)</label>
   <input id="apiKey" type="password" autocomplete="off" placeholder="API 키 붙여넣기">
   <label class="inline"><input id="saveKey" type="checkbox"> 이 컴퓨터의 브라우저에 키 저장 (공용 PC에서는 체크하지 마세요)</label>
-  <label for="model">분석 모델</label>
+  <label for="model">분석 모델 (무료 Flash 계열만 표시)</label>
   <div class="row">
     <select id="model"><option value="">키를 입력하면 목록을 불러옵니다</option></select>
     <button id="loadModels" type="button" style="flex:0 0 auto">모델 불러오기</button>
   </div>
+  <div class="muted">결제(billing)를 연결하지 않은 키를 쓰면 요금이 청구되지 않고, 한도를 넘으면 오류만 납니다. 결제를 연결한 키는 Flash 모델도 과금될 수 있습니다.</div>
 </section>
 
 <section class="noprint">
-  <h2>2. 수업 영상</h2>
-  <label class="inline"><input type="radio" name="src" value="file" checked> 영상 파일</label>
-  <label class="inline"><input type="radio" name="src" value="youtube"> 유튜브 링크</label>
+  <h2><span class="num">2</span>수업 영상</h2>
+  <div class="seg">
+    <label><input type="radio" name="src" value="file" checked><span>영상 파일</span></label>
+    <label><input type="radio" name="src" value="youtube"><span>유튜브 링크</span></label>
+  </div>
   <div id="fileBox">
-    <input id="file" type="file" accept="video/*">
+    <div class="drop" id="drop">
+      <div class="icon" aria-hidden="true">🎬</div>
+      <strong id="fileName">영상을 끌어다 놓거나 눌러서 선택하세요</strong>
+      <input id="file" type="file" accept="video/*" aria-label="수업 영상 파일">
+    </div>
     <div class="muted">mp4, mov, webm, avi 등 2GB 이하. 영상은 분석을 위해 Google 서버로 전송되며, 분석이 끝나면 삭제를 요청합니다. 무료 사용분은 Google의 서비스 개선에 활용될 수 있으니 약관을 확인하세요.</div>
   </div>
   <div id="ytBox" class="hidden">
@@ -88,7 +146,7 @@
 </section>
 
 <section class="noprint">
-  <h2>3. 수업 정보 <span class="muted">(선택이지만, 적을수록 판단이 정확해집니다)</span></h2>
+  <h2><span class="num">3</span>수업 정보 <span class="muted">(선택이지만, 적을수록 판단이 정확해집니다)</span></h2>
   <label>실연 조건 (문제지에 제시된 조건)</label>
   <input id="cond1" placeholder="조건1">
   <input id="cond2" placeholder="조건2" style="margin-top:6px">
@@ -104,8 +162,10 @@
 </section>
 
 <section class="noprint">
-  <button id="run" class="primary" type="button">분석 시작</button>
-  <button id="openSaved" type="button">저장한 결과 열기</button>
+  <div class="actions" style="margin-top:0">
+    <button id="run" class="primary" type="button">✨ 분석 시작</button>
+    <button id="openSaved" type="button">저장한 결과 열기</button>
+  </div>
   <input id="savedFile" type="file" accept=".json" class="hidden">
   <div id="status" role="status"></div>
   <progress id="progress" class="hidden" max="100"></progress>
@@ -173,7 +233,7 @@ async function describeError(res) {
   try { message = (await res.json()).error.message; } catch (e) { /* JSON이 아닌 응답 */ }
   let hint = "";
   if (/API key not valid|API_KEY/i.test(message) || res.status === 401) hint = "API 키가 올바르지 않습니다.";
-  else if (res.status === 429) hint = "사용 한도를 넘었습니다. 잠시 후 다시 시도하거나 다른 모델을 골라 주세요.";
+  else if (res.status === 429) hint = "사용 한도를 넘었습니다. 잠시 후(하루 한도라면 내일) 다시 시도하거나 다른 모델을 골라 주세요.";
   else if (res.status === 403) hint = "접근이 거부되었습니다. 키 권한, 또는 유튜브 영상의 공개 여부를 확인하세요.";
   else if (res.status === 404) hint = "선택한 모델을 쓸 수 없습니다. 다른 모델을 골라 주세요.";
   else if (res.status >= 500) hint = "Google 서버 오류입니다. 잠시 후 다시 시도하세요.";
@@ -188,13 +248,11 @@ async function call(path, options = {}) {
 }
 
 /* ---------- 모델 목록 ---------- */
+// 무료 등급이 있는 것으로 알려진 Flash / Flash-Lite 정식 모델만 쓴다. 요금 정책이 바뀌면 이 규칙을 고친다.
+const FREE_MODEL = /^gemini-\d+(\.\d+)?-flash(-lite)?$/;
+
 function rankModel(name) {
-  const version = parseFloat((name.match(/gemini-(\d+(\.\d+)?)/) || [])[1] || "0");
-  const family = ["carbon", "neon", "flash", "pro"].findIndex((f) => name.includes(f));
-  let score = version * 100 + (family < 0 ? 0 : 40 - family * 10);
-  if (name.includes("lite")) score -= 50;
-  if (/preview|exp/.test(name)) score -= 5;
-  return score;
+  return parseFloat(name.split("-")[1]) * 10 - (name.endsWith("lite") ? 1000 : 0);
 }
 
 async function loadModels() {
@@ -202,9 +260,9 @@ async function loadModels() {
   const names = (data.models || [])
     .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
     .map((m) => m.name.replace(/^models\//, ""))
-    .filter((n) => n.startsWith("gemini") && !/image|tts|audio|live|embedding|robotics|computer|translate/.test(n))
+    .filter((n) => FREE_MODEL.test(n))
     .sort((a, b) => rankModel(b) - rankModel(a));
-  if (!names.length) throw new Error("이 키로 쓸 수 있는 영상 분석 모델이 없습니다.");
+  if (!names.length) throw new Error("이 키로 쓸 수 있는 무료 분석 모델이 없습니다.");
   $("model").replaceChildren(...names.map((n) => el("option", { value: n, textContent: n })));
 }
 
@@ -454,9 +512,9 @@ function badge(status) {
   return el("span", { className: "badge s-" + (status ? status.replace(/\s/g, "") : "누락"), textContent: label });
 }
 
-function listSection(title, list) {
+function listSection(title, list, tone) {
   if (!list?.length) return null;
-  return el("div", {}, el("h2", { textContent: title }), el("ul", {}, ...list.map((t) => el("li", { textContent: t }))));
+  return el("div", { className: "callout " + tone }, el("h3", { textContent: title }), el("ul", {}, ...list.map((t) => el("li", { textContent: t }))));
 }
 
 function timeline(data) {
@@ -477,13 +535,13 @@ function timeline(data) {
   } else section.append(el("div", { className: "muted", textContent: "단계를 구분하지 못했습니다." }));
   if (activities.length) {
     section.append(
-      el("h2", { textContent: `안내한 활동 시간 (합계 ${sum}분)` }),
+      el("h3", { textContent: `안내한 활동 시간 (합계 ${sum}분)` }),
       el("ul", {}, ...activities.map((a) => el("li", {}, timeNode(a.time), `${a.name} — ${a.minutes > 0 ? a.minutes + "분" : "시간 언급 없음"}`))),
     );
   }
   if (habits.length) {
     section.append(
-      el("h2", { textContent: "말버릇·습관 (횟수는 AI 추정)" }),
+      el("h3", { textContent: "말버릇·습관 (횟수는 AI 추정)" }),
       el("ul", {}, ...habits.map((h) => el("li", { textContent: `${h.expression} 약 ${h.count}회 — ${h.note}` }))),
     );
   }
@@ -501,7 +559,7 @@ function checklistTable(data) {
     const span = items.filter((i) => i.category === item.category).length;
     const box = el("input", { type: "checkbox", checked: data.checked[item.id] ?? found?.status === "충족", ariaLabel: item.text });
     box.onchange = () => { data.checked[item.id] = box.checked; };
-    const detail = el("td", {}, el("div", { textContent: item.text }), el("div", {}, badge(found?.status), found?.comment || ""));
+    const detail = el("td", {}, el("div", { className: "q", textContent: item.text }), el("div", {}, badge(found?.status), found?.comment || ""));
     if (found?.evidence?.length) detail.append(el("ul", { className: "ev" }, ...found.evidence.map((e) => el("li", {}, timeNode(e.time), e.note))));
     if (found?.suggestion) detail.append(el("div", { className: "tip", textContent: "개선: " + found.suggestion }));
     body.append(el("tr", {},
@@ -512,7 +570,7 @@ function checklistTable(data) {
     ));
   });
   const head = el("thead", {}, el("tr", {}, ...["평가", "평가요소", "✔", "총평"].map((t) => el("th", { textContent: t }))));
-  return el("table", {}, head, body);
+  return el("div", { className: "table-wrap" }, el("table", {}, head, body));
 }
 
 function render(data) {
@@ -522,17 +580,25 @@ function render(data) {
   const byId = new Map(a.items.map((i) => [i.id, i]));
   const counts = [...STATUSES, null].map((s) => [s, items.filter((i) => (byId.get(i.id)?.status ?? null) === s).length]);
 
-  const actions = el("div", { className: "noprint" },
-    el("button", { type: "button", textContent: "인쇄 / PDF 저장", onclick: () => window.print() }), " ",
+  const actions = el("div", { className: "noprint actions" },
+    el("button", { type: "button", textContent: "인쇄 / PDF 저장", onclick: () => window.print() }),
     el("button", { type: "button", textContent: "결과 파일 저장", onclick: () => save(data) }));
+
+  // 판단할 수 있었던 항목 중 충족(부분 충족은 절반)의 비율
+  const [met, partial, unmet] = counts.map(([, n]) => n);
+  const judged = met + partial + unmet;
+  const rate = judged ? Math.round(((met + partial / 2) / judged) * 100) : 0;
+  const ring = el("div", { className: "ring", style: `background:conic-gradient(#6d5ce0 ${rate}%, #eeeef4 0)` },
+    el("div", {}, el("b", { textContent: judged ? rate + "%" : "-" }), "충족도"));
 
   const summary = el("section", {},
     el("h2", { textContent: "종합 총평" }),
     el("div", { className: "muted", textContent: [data.info.title, data.info.subject, data.date, data.info.model].filter(Boolean).join(" · ") }),
-    el("div", { className: "stats" }, ...counts.filter(([s, n]) => s || n).map(([s, n]) => el("span", {}, badge(s), n + "개"))),
+    el("div", { className: "score" }, ring,
+      el("div", { className: "stats" }, ...counts.filter(([s, n]) => s || n).map(([s, n]) => el("span", { className: "stat" }, badge(s), n + "개")))),
     el("p", { textContent: a.overall || "" }),
-    listSection("잘한 점", a.strengths),
-    listSection("가장 먼저 고칠 점", a.priorities),
+    listSection("👍 잘한 점", a.strengths, "good"),
+    listSection("🛠 가장 먼저 고칠 점", a.priorities, "fix"),
     actions,
     el("div", { className: "muted", textContent: "AI의 판단은 틀릴 수 있습니다. 특히 시선, 발음, 목소리 크기와 횟수는 시각 표시를 눌러 직접 확인하고, 체크 표시는 직접 고칠 수 있습니다." }));
 
@@ -623,6 +689,9 @@ function storedKey(value) {
 }
 
 $("run").onclick = run;
+$("file").onchange = () => { $("fileName").textContent = $("file").files[0]?.name || "영상을 끌어다 놓거나 눌러서 선택하세요"; };
+["dragenter", "dragover"].forEach((type) => $("drop").addEventListener(type, () => $("drop").classList.add("over")));
+["dragleave", "drop"].forEach((type) => $("drop").addEventListener(type, () => $("drop").classList.remove("over")));
 $("loadModels").onclick = () => loadModels().then(() => setStatus("모델 목록을 불러왔습니다."), (e) => setStatus(e.message, true));
 $("apiKey").onchange = () => {
   if ($("saveKey").checked) storedKey($("apiKey").value.trim());
