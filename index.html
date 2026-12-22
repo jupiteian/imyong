@@ -78,7 +78,7 @@
   <label class="inline"><input type="radio" name="src" value="file" checked> 영상 파일</label>
   <label class="inline"><input type="radio" name="src" value="youtube"> 유튜브 링크</label>
   <div id="fileBox">
-    <input id="file" type="file" accept="video/*,.mkv">
+    <input id="file" type="file" accept="video/*">
     <div class="muted">mp4, mov, webm, avi 등 2GB 이하. 영상은 분석을 위해 Google 서버로 전송되며, 분석이 끝나면 삭제를 요청합니다. 무료 사용분은 Google의 서비스 개선에 활용될 수 있으니 약관을 확인하세요.</div>
   </div>
   <div id="ytBox" class="hidden">
@@ -177,7 +177,7 @@ async function describeError(res) {
   else if (res.status === 403) hint = "접근이 거부되었습니다. 키 권한, 또는 유튜브 영상의 공개 여부를 확인하세요.";
   else if (res.status === 404) hint = "선택한 모델을 쓸 수 없습니다. 다른 모델을 골라 주세요.";
   else if (res.status >= 500) hint = "Google 서버 오류입니다. 잠시 후 다시 시도하세요.";
-  else hint = "요청이 거부되었습니다. 영상 형식·길이와 모델을 확인하세요.";
+  else hint = "요청이 거부되었습니다. 다른 모델로 시도해 보고, 계속되면 아래 오류 문구를 알려 주세요.";
   return new Error(`${hint}\n(${res.status}${message ? ": " + message : ""})`);
 }
 
@@ -310,7 +310,7 @@ function buildPrompt(info, items) {
 - evidence: 근거 장면의 시각(MM:SS, 1시간 이상이면 H:MM:SS)과 그때의 실제 발화나 행동. 최대 3개. 하지 않은 것이 문제라면 비워 둡니다.
 - suggestion: "충족"이 아닌 항목은 다음 연습에서 바로 쓸 수 있는 예시 발화나 행동을 제시합니다.
 - 칭찬을 부풀리지 말고, 합격을 가를 수 있는 약점을 분명히 지적합니다.
-- 모든 항목 id를 빠짐없이 한 번씩 평가합니다. 총평(categories)은 평가 영역별로 하나씩 씁니다.
+- 모든 항목 id를 목록에 적힌 그대로 옮겨 쓰고, 빠짐없이 한 번씩 평가합니다. 총평(categories)은 평가 영역별로 하나씩 씁니다.
 - phases: 도입, 전개, 정리의 시작과 끝 시각. 구분되지 않는 단계는 넣지 않습니다.
 - activities: 수험생이 언급한 학습 활동과 그때 말한 활동 시간(분). 시간을 말하지 않았으면 0.
 - habits: 반복된 말버릇(예: "자,", "어", "음")이나 습관적 행동과 대략의 횟수.
@@ -341,7 +341,7 @@ function buildSchema(items) {
     activities: arr({ name: S, time: S, minutes: { type: "NUMBER" } }),
     habits: arr({ expression: S, count: { type: "INTEGER" }, note: S }),
     items: arr({
-      id: { type: "STRING", enum: items.map((i) => i.id) },
+      id: S,
       status: { type: "STRING", enum: STATUSES },
       comment: S,
       evidence: arr({ time: S, note: S }),
@@ -408,6 +408,17 @@ function readDuration(url) {
     video.onerror = () => finish(0);
     video.src = url;
   });
+}
+
+// 항목 id의 공백을 없애고, 목록에 없거나 중복된 항목은 버린다.
+function normalizeItems(data) {
+  const known = new Set(buildItems(data.info).map((i) => i.id));
+  const found = new Map();
+  for (const item of data.analysis.items) {
+    const id = String(item?.id).replace(/\s/g, "");
+    if (known.has(id) && !found.has(id)) found.set(id, { ...item, id });
+  }
+  data.analysis.items = [...found.values()];
 }
 
 // 제한 시간 준수는 영상 길이를 알 수 있으면 AI 판단 대신 계산한다.
@@ -585,6 +596,7 @@ async function run() {
     const analysis = await generate(info.model, videoPart, info, items);
     if (!Array.isArray(analysis.items)) throw new Error("분석 결과에 항목이 없습니다. 다시 시도해 주세요.");
     const data = { version: 1, date: new Date().toLocaleString("sv-SE").slice(0, 16), info, analysis, checked: {} };
+    normalizeItems(data);
     applyTimeRule(data);
     render(data);
     setStatus("분석이 끝났습니다.");
